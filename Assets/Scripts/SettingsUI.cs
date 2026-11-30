@@ -8,15 +8,17 @@ public class SettingsUI : UIWindow
     public override void Initialize()
     {
         base.Initialize();
+        if (_volumeSlider == null)
+            return;
 
+        _volumeSlider.SetValueWithoutNotify(AudioListener.volume);
         _volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
-
     }
 
-    private void OnVolumeChanged(float value)
+    private static void OnVolumeChanged(float value)
     {
-        Debug.Log($"Volume changed to: {value}");
+        AudioListener.volume = value;
+        PlayerPrefs.SetFloat("Runner.Volume", value);
+        PlayerPrefs.Save();
     }
-
-
 }

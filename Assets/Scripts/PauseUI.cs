@@ -1,24 +1,6 @@
-
-using UnityEngine;
-
 public class PauseUI : UIWindow
 {
-    public void PauseGame()
-    {
-        Time.timeScale = 0f;
-        UIManager.Instance.ShowWindow("PauseUI");
-    }
-
-    public void ResumeGame()
-    {
-        UIManager.Instance.HideWindow("PauseUI");
-        Time.timeScale = 1f;
-    }
-
-    public void BackToMenu()
-    {
-        Time.timeScale = 1f;
-        UnityEngine.SceneManagement.SceneManager.LoadScene("Menu");
-    }
+    public void PauseGame() => GameManager.Instance?.Pause();
+    public void ResumeGame() => GameManager.Instance?.Resume();
+    public void BackToMenu() => GameManager.Instance?.BackToMenu();
 }
-

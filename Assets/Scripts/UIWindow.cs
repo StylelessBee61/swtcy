@@ -84,6 +84,7 @@ public class UIWindow : MonoBehaviour
         _currentTween = _canvasGroup.transform
             .DOScale(Vector3.one, _showDuration)
             .SetEase(_showEase)
+            .SetUpdate(true)
             .SetLink(gameObject);
     }
 
@@ -110,6 +111,7 @@ public class UIWindow : MonoBehaviour
         _currentTween = _canvasGroup.transform
             .DOScale(Vector3.zero, _hideDuration)
             .SetEase(_hideEase)
+            .SetUpdate(true)
             .SetLink(gameObject)
             .OnComplete(() =>
             {

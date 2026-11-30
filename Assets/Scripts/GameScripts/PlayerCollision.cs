@@ -1,48 +1,24 @@
-
 using UnityEngine;
 
 public class PlayerCollision : MonoBehaviour
 {
-    private bool isDead;
-
-    private void OnControllerColliderHit(
-        ControllerColliderHit hit)
+    private void OnControllerColliderHit(ControllerColliderHit hit)
     {
-        // Ignorar objetos que no sean obstáculos
         if (!hit.collider.CompareTag("Obstacle"))
             return;
 
-        // Dirección del impacto
-        float direccionImpacto = Vector3.Dot(
-            hit.normal,
-            transform.forward
-        );
-
-        // Solo morir si el impacto es frontal
-        if (direccionImpacto < -0.5f)
-        {
-            Morir();
-        }
-    }
-
-
-    private void Morir()
-    {
-        if (isDead)
+        var game = GameManager.Instance;
+        if (game == null || game.IsGameOver || game.IsPaused)
             return;
 
-        isDead = true;
-
-        Debug.Log("¡GAME OVER!");
-
-        if (GameManager.Instance != null)
+        if (ScoreManager.Instance != null && ScoreManager.Instance.AbsorbCollision())
         {
-            GameManager.Instance.GameOver();
+            hit.collider.gameObject.SetActive(false);
+            if (game.TryGetComponent(out RunnerTrack track))
+                track.PlayShieldHit();
+            return;
         }
-        else
-        {
-            Debug.LogError("No se encontró GameManager.Instance");
-        }
+
+        game.GameOver();
     }
-
 }

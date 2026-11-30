@@ -1,20 +1,23 @@
-
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
-
     public static bool WasGameOver { get; private set; }
     public static string CurrentUIMode { get; private set; } = "Menu";
+    public static int LastScore { get; private set; }
+    public static int LastCoins { get; private set; }
+    public static int BestScore => PlayerPrefs.GetInt("Runner.Best");
 
     public bool IsGameOver { get; private set; }
     public bool IsPaused { get; private set; }
 
-    [Header("Nombres de escenas")]
     [SerializeField] private string gameSceneName = "Game";
     [SerializeField] private string uiSceneName = "UI";
+
+    private AsyncOperation unloadingOverlay;
+    private bool loading;
 
     private void Awake()
     {
@@ -26,86 +29,106 @@ public class GameManager : MonoBehaviour
 
         Instance = this;
         Time.timeScale = 1f;
+        AudioListener.volume = PlayerPrefs.GetFloat("Runner.Volume", 0.7f);
     }
 
-    public void StartGame()
+    private void Start()
     {
-        CurrentUIMode = "Game";
-        IsGameOver = false;
-        IsPaused = false;
-
-        Time.timeScale = 1f;
-        SceneManager.LoadScene("Game");
+        if (gameObject.scene.name == gameSceneName)
+            gameObject.AddComponent<RunnerTrack>();
     }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    public void StartGame() => Retry();
 
     public void Pause()
     {
-        if (IsGameOver || IsPaused) return;
+        if (loading || IsGameOver || IsPaused || gameObject.scene.name != gameSceneName
+            || (unloadingOverlay != null && !unloadingOverlay.isDone))
+            return;
 
         IsPaused = true;
         CurrentUIMode = "Pause";
         Time.timeScale = 0f;
-
-        SceneManager.LoadScene("UI", LoadSceneMode.Additive);
-        Debug.Log("PAUSA ACTIVADA");
-        Debug.Log("Modo UI: " + CurrentUIMode);
+        SceneManager.LoadScene(uiSceneName, LoadSceneMode.Additive);
     }
 
     public void Resume()
     {
-        if (!IsPaused || IsGameOver) return;
+        if (loading || !IsPaused || !SceneManager.GetSceneByName(uiSceneName).isLoaded
+            || (unloadingOverlay != null && !unloadingOverlay.isDone))
+            return;
 
-        IsPaused = false;
-        CurrentUIMode = "Game";
-        Time.timeScale = 1f;
+        unloadingOverlay = SceneManager.UnloadSceneAsync(uiSceneName);
+        unloadingOverlay.completed += _ =>
+        {
+            if (this == null || loading)
+                return;
 
-        SceneManager.UnloadSceneAsync("UI");
+            IsPaused = false;
+            CurrentUIMode = "Game";
+            Time.timeScale = 1f;
+        };
     }
 
     public void GameOver()
     {
-        if (IsGameOver) return;
+        if (loading || IsGameOver)
+            return;
 
         IsGameOver = true;
         WasGameOver = true;
-        IsPaused = false;
-
         CurrentUIMode = "GameOver";
+        var score = ScoreManager.Instance;
+        score?.StopScore();
+        LastScore = score == null ? 0 : score.Points;
+        LastCoins = score == null ? 0 : score.coins;
+        if (LastScore > BestScore)
+        {
+            PlayerPrefs.SetInt("Runner.Best", LastScore);
+            PlayerPrefs.Save();
+        }
 
-        Time.timeScale = 1f;
-
-        SceneManager.LoadScene(uiSceneName);
+        IsPaused = false;
+        RunnerTrack track = GetComponent<RunnerTrack>();
+        if (track != null)
+            track.PlayCrash();
+        SceneManager.LoadScene(uiSceneName, LoadSceneMode.Additive);
     }
 
     public void Retry()
     {
         WasGameOver = false;
-        IsPaused = false;
-        Time.timeScale = 1f;
-
-        SceneManager.LoadScene(gameSceneName);
+        CurrentUIMode = "Game";
+        Load(gameSceneName);
     }
 
     public void BackToMenu()
     {
         WasGameOver = false;
-        IsPaused = false;
-        Time.timeScale = 1f;
-
-        SceneManager.LoadScene(uiSceneName);
+        CurrentUIMode = "Menu";
+        Load(uiSceneName);
     }
 
-    public void QuitGame()
+    private void Load(string scene)
     {
+        if (loading)
+            return;
+
+        loading = true;
         Time.timeScale = 1f;
-        Application.Quit();
+        SceneManager.LoadScene(scene);
     }
 
+    public void QuitGame() => Application.Quit();
 
     public void TogglePause()
     {
-        if (IsGameOver) return;
-
         if (IsPaused)
             Resume();
         else
@@ -114,13 +137,12 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
-        if (SceneManager.GetActiveScene().name != gameSceneName)
+        if (!Input.GetKeyDown(KeyCode.Escape))
             return;
 
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
+        if (gameObject.scene.name == uiSceneName)
+            UIManager.Instance?.CloseMenuPanel();
+        else
             TogglePause();
-        }
     }
-
 }
