@@ -31,12 +31,8 @@ public class UIManager : MonoBehaviour
         if (game != null && game.gameObject.scene != gameObject.scene)
         {
             foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-            {
                 foreach (Camera camera in root.GetComponentsInChildren<Camera>())
                     camera.enabled = false;
-                foreach (AudioListener listener in root.GetComponentsInChildren<AudioListener>())
-                    listener.enabled = false;
-            }
         }
 
         yield return null;

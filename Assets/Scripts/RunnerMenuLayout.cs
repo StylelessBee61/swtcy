@@ -15,11 +15,10 @@ public sealed class RunnerMenuLayout : MonoBehaviour
     private struct Placement
     {
         public RectTransform Control;
-        public Vector2 Wide;
-        public Vector2 Tall;
-        public float WideWidth;
-        public float TallWidth;
+        public Vector2 Anchor;
+        public float Width;
         public float Ratio;
+        public float MaxHeight;
         public bool MinimumTouchHeight;
     }
 
@@ -43,37 +42,37 @@ public sealed class RunnerMenuLayout : MonoBehaviour
         switch (window.WindowID)
         {
             case "MenuUI":
-                PlaceButton(window, "Image", new Vector2(.23f, .15f), new Vector2(.5f, .30f));
-                PlaceButton(window, "Image (1)", new Vector2(.77f, .15f), new Vector2(.5f, .19f));
-                PlaceButton(window, "Settings Button", new Vector2(.88f, .86f), new Vector2(.5f, .08f), .10f, .27f);
+                PlaceButton(window, "Image", new Vector2(.23f, .15f));
+                PlaceButton(window, "Image (1)", new Vector2(.77f, .15f));
+                PlaceButton(window, "Settings Button", new Vector2(.88f, .86f), .10f);
                 break;
             case "PauseUI":
-                PlaceButton(window, "Image", new Vector2(.5f, .55f), new Vector2(.5f, .52f));
-                PlaceButton(window, "Image (1)", new Vector2(.5f, .31f), new Vector2(.5f, .37f));
+                PlaceButton(window, "Image", new Vector2(.5f, .55f));
+                PlaceButton(window, "Image (1)", new Vector2(.5f, .31f));
                 break;
             case "GameOverUI":
-                PlaceButton(window, "Image", new Vector2(.24f, .16f), new Vector2(.5f, .29f));
-                PlaceButton(window, "Image (1)", new Vector2(.76f, .16f), new Vector2(.5f, .16f));
+                PlaceButton(window, "Image", new Vector2(.24f, .16f));
+                PlaceButton(window, "Image (1)", new Vector2(.76f, .16f));
                 if (window is GameOverUI results)
-                    Place(results.CreateSummary(safeRoot), new Vector2(.5f, .39f), new Vector2(.5f, .49f),
-                        .32f, .83f, 2.45f);
+                    Place(results.CreateSummary(safeRoot), new Vector2(.5f, .39f),
+                        .32f, 2.45f);
                 break;
             case "CreditsUI":
-                PlaceButton(window, "Image", new Vector2(.5f, .16f), new Vector2(.5f, .13f));
+                PlaceButton(window, "Image", new Vector2(.5f, .16f));
                 if (window is CreditsUI credits)
-                    Place(credits.CreateCredits(safeRoot), new Vector2(.5f, .56f), new Vector2(.5f, .57f),
-                        .48f, .87f, 3.15f);
+                    Place(credits.CreateCredits(safeRoot), new Vector2(.5f, .56f),
+                        .56f, 2.65f, maxHeight: .30f);
                 break;
             case "SettingsUI":
-                PlaceButton(window, "Quit", new Vector2(.5f, .23f), new Vector2(.5f, .27f));
+                PlaceButton(window, "Quit", new Vector2(.5f, .23f));
                 Slider slider = window.GetComponentInChildren<Slider>(true);
                 if (slider != null)
-                    Place((RectTransform)slider.transform, new Vector2(.54f, .50f), new Vector2(.55f, .49f),
-                        .25f, .55f, 6f, true);
+                    Place((RectTransform)slider.transform, new Vector2(.54f, .50f),
+                        .25f, 6f, true);
                 foreach (Image image in window.GetComponentsInChildren<Image>(true))
                     if (image.name == "Volumen")
-                        Place(image.rectTransform, new Vector2(.36f, .50f), new Vector2(.21f, .49f),
-                            .07f, .10f, 1f);
+                        Place(image.rectTransform, new Vector2(.36f, .50f),
+                            .07f, 1f);
                 break;
         }
     }
@@ -108,29 +107,27 @@ public sealed class RunnerMenuLayout : MonoBehaviour
         safeRoot.anchorMax = area.max / size;
         safeRoot.offsetMin = safeRoot.offsetMax = Vector2.zero;
 
-        bool portrait = area.height > area.width;
         float canvasScale = Mathf.Max(.01f, canvas.scaleFactor);
         float width = area.width / canvasScale;
         float height = area.height / canvasScale;
         foreach (Placement placement in placements)
         {
-            Vector2 anchor = portrait ? placement.Tall : placement.Wide;
-            float controlWidth = width * (portrait ? placement.TallWidth : placement.WideWidth);
+            float controlWidth = width * placement.Width;
             float controlHeight = controlWidth / placement.Ratio;
             if (placement.MinimumTouchHeight)
                 controlHeight = Mathf.Max(48f / canvasScale, controlHeight);
 
-            controlHeight = Mathf.Min(controlHeight, height * (portrait && placement.MinimumTouchHeight ? .095f : .19f));
+            controlHeight = Mathf.Min(controlHeight, height * placement.MaxHeight);
             controlWidth = placement.Ratio > 4f ? controlWidth
                 : Mathf.Min(width * .9f, controlHeight * placement.Ratio);
-            placement.Control.anchorMin = placement.Control.anchorMax = anchor;
+            placement.Control.anchorMin = placement.Control.anchorMax = placement.Anchor;
             placement.Control.anchoredPosition = Vector2.zero;
             placement.Control.sizeDelta = new Vector2(controlWidth, controlHeight);
         }
     }
 
-    private void PlaceButton(UIWindow window, string name, Vector2 wide, Vector2 tall,
-        float wideWidth = .19f, float tallWidth = .55f)
+    private void PlaceButton(UIWindow window, string name, Vector2 anchor,
+        float width = .19f)
     {
         foreach (Button button in window.GetComponentsInChildren<Button>(true))
         {
@@ -144,13 +141,13 @@ public sealed class RunnerMenuLayout : MonoBehaviour
                 ratio = image.sprite.rect.width / image.sprite.rect.height;
             }
 
-            Place((RectTransform)button.transform, wide, tall, wideWidth, tallWidth, ratio, true);
+            Place((RectTransform)button.transform, anchor, width, ratio, true);
             return;
         }
     }
 
-    private void Place(RectTransform control, Vector2 wide, Vector2 tall,
-        float wideWidth, float tallWidth, float ratio, bool minimumTouchHeight = false)
+    private void Place(RectTransform control, Vector2 anchor,
+        float width, float ratio, bool minimumTouchHeight = false, float maxHeight = .19f)
     {
         control.SetParent(safeRoot, false);
         control.pivot = new Vector2(.5f, .5f);
@@ -159,11 +156,10 @@ public sealed class RunnerMenuLayout : MonoBehaviour
         placements.Add(new Placement
         {
             Control = control,
-            Wide = wide,
-            Tall = tall,
-            WideWidth = wideWidth,
-            TallWidth = tallWidth,
+            Anchor = anchor,
+            Width = width,
             Ratio = ratio,
+            MaxHeight = maxHeight,
             MinimumTouchHeight = minimumTouchHeight
         });
     }

@@ -29,7 +29,29 @@ public class GameManager : MonoBehaviour
 
         Instance = this;
         Time.timeScale = 1f;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void InitializeAudio()
+    {
         AudioListener.volume = PlayerPrefs.GetFloat("Runner.Volume", 0.7f);
+
+        var audioRoot = new GameObject("Audio de Ruta Neón", typeof(AudioListener));
+        DontDestroyOnLoad(audioRoot);
+
+        AudioClip soundtrack = Resources.Load<AudioClip>("RutaNeon/Musica");
+        if (soundtrack == null)
+        {
+            Debug.LogWarning("No se encontró la música de Ruta Neón.");
+            return;
+        }
+
+        AudioSource music = audioRoot.AddComponent<AudioSource>();
+        music.clip = soundtrack;
+        music.loop = true;
+        music.spatialBlend = 0f;
+        music.volume = .4f;
+        music.Play();
     }
 
     private void Start()

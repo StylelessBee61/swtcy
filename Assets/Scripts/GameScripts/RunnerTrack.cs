@@ -9,7 +9,6 @@ public class RunnerTrack : MonoBehaviour
     private Material asphalt, dark, guide, yellow, orange, ivory, building, shieldColor, magnetColor, slowColor;
     private Transform player, cameraRig, avatar, ponytail, leftLeg, rightLeg, leftKnee, rightKnee, leftArm, rightArm;
     private CharacterController controller;
-    private Camera runnerCamera;
     private AudioSource audioSource;
     private AudioClip pickup, crash, powerUpSound, shieldHitSound;
     private float nextSection = -12f;
@@ -22,7 +21,7 @@ public class RunnerTrack : MonoBehaviour
         PlayerController runner = FindAnyObjectByType<PlayerController>();
         player = runner.transform;
         controller = runner.GetComponent<CharacterController>();
-        runnerCamera = Camera.main;
+        Camera runnerCamera = Camera.main;
         cameraRig = runnerCamera.transform;
         foreach (Renderer renderer in player.GetComponentsInChildren<Renderer>())
             renderer.enabled = false;
@@ -68,12 +67,9 @@ public class RunnerTrack : MonoBehaviour
             return;
 
         Vector3 position = player.position;
-        float portrait = Mathf.Clamp01((1.15f - runnerCamera.aspect) / .65f);
-        float height = Mathf.Lerp(4.8f, 5.5f, portrait) + (position.y - 1f) * .24f;
-        runnerCamera.fieldOfView = Mathf.Lerp(55f, 73f, portrait);
-        cameraRig.position = new Vector3(position.x * Mathf.Lerp(.34f, .10f, portrait),
-            height, position.z - Mathf.Lerp(8.4f, 11.5f, portrait));
-        cameraRig.rotation = Quaternion.Euler(Mathf.Lerp(15f, 19f, portrait), 0f, 0f);
+        float height = 4.8f + (position.y - 1f) * .24f;
+        cameraRig.position = new Vector3(position.x * .34f, height, position.z - 8.4f);
+        cameraRig.rotation = Quaternion.Euler(15f, 0f, 0f);
 
         if (GameManager.Instance.IsGameOver || GameManager.Instance.IsPaused)
             return;
